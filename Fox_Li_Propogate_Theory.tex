@@ -1,0 +1,489 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{physics}
+
+\title{Direct Fox--Li Propagation Simulation for a Two-Concave-Mirror Optical Cavity}
+\author{Code notes for \texttt{Fox\_Li\_Propogate}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note documents the scalar diffraction model implemented in the
+\texttt{Fox\_Li\_Propogate} Matlab code.  The code simulates the repeated
+propagation of a complex optical field between two identical concave mirrors.
+The propagation step is evaluated by a direct Kirchhoff diffraction integral,
+and each mirror reflection is represented by a paraxial spherical-mirror phase
+factor and, optionally, by a finite circular aperture.  The resulting map is a
+Fox--Li iteration: repeated application of propagation and aperture loss
+selects the lowest-loss cavity mode.  The note summarizes the optical
+conventions, derives the implemented formulas, and explains how Gaussian
+mode matching and lens-position mismatch are represented.
+\end{abstract}
+
+\section{Introduction}
+
+Fox and Li introduced an iterative numerical picture for optical resonators:
+an initial field distribution is launched at one mirror, propagated to the
+other mirror, reflected, and then propagated repeatedly.  In a lossy resonator
+with finite mirror apertures, modes with larger diffraction loss decay faster,
+so the lowest-loss eigenmode dominates after many passes.  This method is
+especially natural for beams that are not perfect Gaussian modes, such as
+measured camera profiles, clipped beams, annular beams, or deliberately
+distorted synthetic beams.
+
+The present code focuses on a simplified on-axis analogue of a Herriott-like
+two-concave-mirror cavity.  It does not track the off-axis spot pattern or the
+rotation of spots on the mirrors.  Instead, each pass is assumed to hit the
+mirror center.  This leaves a clean scalar diffraction problem: how does a
+two-dimensional complex field on one mirror evolve under repeated propagation
+and reflection?
+
+\section{Preliminaries and Conventions}
+
+\subsection{Field Convention}
+
+The code represents the scalar complex field on a transverse plane by
+\begin{equation}
+    U(x,y).
+\end{equation}
+The intensity proxy used for diagnostics is
+\begin{equation}
+    I(x,y)=|U(x,y)|^2 .
+\end{equation}
+All distances are in SI units.  The vacuum or medium wavelength is denoted
+\(\lambda\), and the wavenumber is
+\begin{equation}
+    k=\frac{2\pi}{\lambda}.
+\end{equation}
+
+The direct propagation kernel follows the Fox--Li/Kirchhoff sign convention
+\begin{equation}
+    \exp(-i k R),
+\end{equation}
+where \(R\) is the distance from a source point to an observation point.  This
+sign convention is important because the mirror and Gaussian curvature phase
+terms must use the matching sign.
+
+\subsection{Two-Mirror Geometry}
+
+The cavity is modeled as two identical concave spherical mirrors.  Let
+\begin{equation}
+    R_m
+\end{equation}
+be the mirror radius of curvature and
+\begin{equation}
+    L
+\end{equation}
+be the mirror separation.  For two identical mirrors the resonator stability
+parameter is
+\begin{equation}
+    g = 1-\frac{L}{R_m},
+\end{equation}
+and the symmetric resonator is stable when
+\begin{equation}
+    0 \le g^2 \le 1.
+\end{equation}
+Equivalently, for positive \(L\) and \(R_m\), the usual stable range is
+\begin{equation}
+    0 < L < 2R_m.
+\end{equation}
+Because a spherical mirror has paraxial focal length
+\begin{equation}
+    f=\frac{R_m}{2},
+\end{equation}
+the near-concentric limit \(L\lesssim 2R_m\) is also \(L\lesssim 4f\).
+
+\section{Kirchhoff Propagation}
+
+\subsection{Continuous Integral}
+
+For a source field \(U_1(x_1,y_1)\) on one mirror plane and an observation
+point \((x_2,y_2)\) on the opposite mirror plane a distance \(z=L\) away, the
+code evaluates the scalar Kirchhoff-type integral
+\begin{equation}
+    U_2(x_2,y_2)
+    =
+    \frac{i k}{4\pi}
+    \iint_A
+    U_1(x_1,y_1)
+    \frac{\exp(-i k R_{12})}{R_{12}}
+    \left(1+\cos\theta\right)
+    \, dx_1\,dy_1 .
+    \label{eq:kirchhoff}
+\end{equation}
+Here
+\begin{equation}
+    R_{12}
+    =
+    \sqrt{(x_2-x_1)^2+(y_2-y_1)^2+z^2}
+\end{equation}
+is the source-observation distance and
+\begin{equation}
+    \cos\theta=\frac{z}{R_{12}}
+\end{equation}
+is the inclination factor for two parallel planes.  Equation
+\eqref{eq:kirchhoff} is the physical core of \texttt{kirchhoffPropagate2D.m}.
+
+\subsection{Discrete Quadrature}
+
+The source plane is represented on a uniform Cartesian grid with spacings
+\(\Delta x\) and \(\Delta y\).  The integral is approximated by
+\begin{equation}
+    U_2(x_{2p},y_{2p})
+    \approx
+    \frac{i k}{4\pi}
+    \sum_q
+    U_1(x_{1q},y_{1q})
+    \frac{\exp(-i k R_{pq})}{R_{pq}}
+    \left(1+\frac{z}{R_{pq}}\right)
+    \Delta x\,\Delta y .
+    \label{eq:discrete-kirchhoff}
+\end{equation}
+The implementation evaluates this sum in blocks of observation points to
+avoid forming a prohibitively large four-dimensional kernel.
+
+\section{Concave Mirror Reflection}
+
+\subsection{Paraxial Mirror Phase}
+
+A concave spherical mirror of radius of curvature \(R_m\) is equivalent, in
+paraxial phase, to a thin lens of focal length \(f=R_m/2\) together with
+reflection.  With the \(\exp(-i k R)\) propagation convention used in
+\eqref{eq:kirchhoff}, the focusing mirror phase used in the code is
+\begin{equation}
+    M(x,y)
+    =
+    \exp\left(
+        +i k\frac{x^2+y^2}{R_m}
+    \right).
+    \label{eq:mirror-phase}
+\end{equation}
+This sign is the opposite of the commonly quoted thin-lens factor written
+under the \(\exp(+i k z)\) propagation convention.  The sign was verified in
+the code by checking that a matched Gaussian cavity eigenmode reproduces
+itself after repeated passes.
+
+\subsection{Finite Aperture}
+
+If the mirror aperture radius is \(a\), the aperture mask is
+\begin{equation}
+    A(x,y)
+    =
+    \begin{cases}
+    1, & x^2+y^2 \le a^2,\\
+    0, & x^2+y^2 > a^2.
+    \end{cases}
+\end{equation}
+The reflected field is therefore
+\begin{equation}
+    U^+(x,y)=U^-(x,y)M(x,y)A(x,y).
+\end{equation}
+When \(a=\infty\), the aperture mask is absent and the cavity is close to a
+lossless ideal resonator on the simulated window.
+
+\section{Fox--Li Iteration}
+
+Let \(\mathcal{P}_L\) denote propagation over the mirror separation \(L\), and
+let \(\mathcal{M}\) denote mirror reflection including phase and aperture.
+One pass in the code is
+\begin{equation}
+    U_{n+1}
+    =
+    \mathcal{M}\mathcal{P}_L U_n .
+    \label{eq:fox-li-map}
+\end{equation}
+This is an eigenvalue problem:
+\begin{equation}
+    \mathcal{M}\mathcal{P}_L v_m = \gamma_m v_m ,
+\end{equation}
+where \(v_m\) is a cavity mode and \(\gamma_m\) is its complex one-pass
+eigenvalue.  The power retained per pass is approximately
+\begin{equation}
+    T_m = |\gamma_m|^2 .
+\end{equation}
+If finite aperture loss makes
+\begin{equation}
+    |\gamma_0| > |\gamma_1| > |\gamma_2| > \cdots ,
+\end{equation}
+then repeated application of \eqref{eq:fox-li-map} selects \(v_0\), the
+lowest-loss mode.  This is the Fox--Li mode-cleaning mechanism.
+
+If the aperture is infinite, the operator is much closer to lossless.  In that
+case higher-order modes are not strongly attenuated; they acquire different
+phase shifts and beat against each other.  Periodic or quasi-periodic
+evolution is then expected, and convergence to a Gaussian should not be
+assumed.
+
+\section{Gaussian Cavity Eigenmode}
+
+\subsection{Gaussian Beam Formulas}
+
+A Gaussian beam is characterized by its waist radius \(w_0\), Rayleigh range
+\(z_R\), beam radius \(w(z)\), and wavefront radius \(R(z)\):
+\begin{align}
+    z_R &= \frac{\pi w_0^2}{\lambda},\\
+    w(z) &= w_0\sqrt{1+\left(\frac{z}{z_R}\right)^2},\\
+    R(z) &= z\left[1+\left(\frac{z_R}{z}\right)^2\right].
+\end{align}
+At the waist, \(z=0\), the wavefront radius is infinite.
+
+\subsection{Symmetric Cavity Mode}
+
+For a symmetric two-mirror cavity, the waist is at the cavity center, so the
+distance from waist to mirror is
+\begin{equation}
+    z_m=\frac{L}{2}.
+\end{equation}
+The matched Gaussian mode must have wavefront curvature equal to the mirror
+curvature:
+\begin{equation}
+    R(z_m)=R_m.
+\end{equation}
+Using the Gaussian curvature expression gives
+\begin{equation}
+    R_m
+    =
+    z_m\left[1+\left(\frac{z_R}{z_m}\right)^2\right],
+\end{equation}
+so
+\begin{equation}
+    z_R=\sqrt{z_m(R_m-z_m)}.
+    \label{eq:symmetric-zr}
+\end{equation}
+Then
+\begin{equation}
+    w_0=\sqrt{\frac{\lambda z_R}{\pi}}
+\end{equation}
+and the mirror-plane mode radius is
+\begin{equation}
+    w_m=w_0\sqrt{1+\left(\frac{z_m}{z_R}\right)^2}.
+\end{equation}
+
+\subsection{Matched Mirror-Plane Field}
+
+With the code sign convention, the matched Gaussian field at the mirror plane
+is
+\begin{equation}
+    U_{\mathrm{ref}}(x,y)
+    =
+    C
+    \exp\left[-\frac{x^2+y^2}{w_m^2}\right]
+    \exp\left[
+        +i k\frac{x^2+y^2}{2R_m}
+    \right],
+    \label{eq:matched-gaussian}
+\end{equation}
+where \(C\) normalizes the power
+\begin{equation}
+    \iint |U_{\mathrm{ref}}|^2\,dx\,dy=1.
+\end{equation}
+
+\section{Input-Beam Models}
+
+\subsection{Flat-Phase and Matched-Phase Inputs}
+
+For a measured intensity image \(I(x,y)\), the code forms
+\begin{equation}
+    U(x,y)=\sqrt{I(x,y)}
+\end{equation}
+and then optionally applies a quadratic phase.  A flat phase corresponds to
+\begin{equation}
+    U(x,y)=\sqrt{I(x,y)}.
+\end{equation}
+A matched mirror phase corresponds to
+\begin{equation}
+    U(x,y)=\sqrt{I(x,y)}
+    \exp\left[
+        +i k\frac{x^2+y^2}{2R_m}
+    \right].
+\end{equation}
+A custom curvature \(R_c\) uses
+\begin{equation}
+    U(x,y)=\sqrt{I(x,y)}
+    \exp\left[
+        +i k\frac{x^2+y^2}{2R_c}
+    \right].
+\end{equation}
+
+\subsection{Wide Gaussian}
+
+The wide-Gaussian test keeps the matched curvature but changes the field
+radius:
+\begin{equation}
+    w_{\mathrm{in}}=s_w w_m,
+\end{equation}
+where \(s_w\) is \texttt{cfg.wideGaussianScale}.  The field is
+\begin{equation}
+    U_{\mathrm{wide}}(x,y)
+    =
+    C
+    \exp\left[-\frac{x^2+y^2}{w_{\mathrm{in}}^2}\right]
+    \exp\left[
+        +i k\frac{x^2+y^2}{2R_m}
+    \right].
+\end{equation}
+This isolates beam-size mismatch without wavefront-curvature mismatch.
+
+\subsection{Lens-Position or q-Parameter Mismatch}
+
+The more realistic lens-mismatch model changes both beam size and phase
+curvature.  Let the mismatched waist radius be
+\begin{equation}
+    w_{0,\mathrm{mis}}=s_0 w_0,
+\end{equation}
+where \(s_0=\texttt{cfg.lensMismatchWaistScale}\).  Let the distance from the
+mismatched waist to the input mirror be
+\begin{equation}
+    z_{\mathrm{mis}}=z_m+\Delta z,
+\end{equation}
+where \(\Delta z=\texttt{cfg.lensMismatchWaistShift}\).  Then
+\begin{align}
+    z_{R,\mathrm{mis}}
+    &=
+    \frac{\pi w_{0,\mathrm{mis}}^2}{\lambda},\\
+    w_{\mathrm{mis}}
+    &=
+    w_{0,\mathrm{mis}}
+    \sqrt{1+\left(\frac{z_{\mathrm{mis}}}{z_{R,\mathrm{mis}}}\right)^2},\\
+    R_{\mathrm{mis}}
+    &=
+    z_{\mathrm{mis}}
+    \left[
+        1+\left(\frac{z_{R,\mathrm{mis}}}{z_{\mathrm{mis}}}\right)^2
+    \right].
+\end{align}
+The input field is
+\begin{equation}
+    U_{\mathrm{mis}}(x,y)
+    =
+    C
+    \exp\left[-\frac{x^2+y^2}{w_{\mathrm{mis}}^2}\right]
+    \exp\left[
+        +i k\frac{x^2+y^2}{2R_{\mathrm{mis}}}
+    \right].
+\end{equation}
+This model approximates a lens-position mismatch because an incorrectly placed
+or incorrectly chosen focusing lens changes both the waist location and the
+waist size, hence the mirror-plane radius and curvature.
+
+\section{Diagnostics}
+
+\subsection{Power and Pass Transmission}
+
+The code computes the power proxy
+\begin{equation}
+    P_n = \iint |U_n(x,y)|^2\,dx\,dy.
+\end{equation}
+Before optional renormalization, the retained power per pass is
+\begin{equation}
+    T_n = \frac{P_{n,\mathrm{raw}}}{P_{n-1}}.
+\end{equation}
+This quantity is stored in \texttt{result.passTransmission}.
+
+\subsection{Second-Moment Beam Radius}
+
+The centroid is
+\begin{equation}
+    \bar{x}=\frac{\iint x I(x,y)\,dx\,dy}{\iint I(x,y)\,dx\,dy},
+    \quad
+    \bar{y}=\frac{\iint y I(x,y)\,dx\,dy}{\iint I(x,y)\,dx\,dy}.
+\end{equation}
+The second central moments are
+\begin{equation}
+    \sigma_x^2
+    =
+    \frac{\iint (x-\bar{x})^2I(x,y)\,dx\,dy}
+    {\iint I(x,y)\,dx\,dy},
+    \quad
+    \sigma_y^2
+    =
+    \frac{\iint (y-\bar{y})^2I(x,y)\,dx\,dy}
+    {\iint I(x,y)\,dx\,dy}.
+\end{equation}
+The reported Gaussian-equivalent radii are
+\begin{equation}
+    w_x=2\sigma_x,\quad w_y=2\sigma_y.
+\end{equation}
+For an ideal Gaussian intensity profile \(I=I_0\exp(-2x^2/w^2)\), this
+definition returns the usual \(1/e^2\) radius \(w\).
+
+\subsection{Mode Overlap}
+
+The normalized power overlap with the matched reference mode is
+\begin{equation}
+    \eta_n
+    =
+    \frac{
+    \left|
+    \iint U_{\mathrm{ref}}^*(x,y)U_n(x,y)\,dx\,dy
+    \right|^2
+    }{
+    \left(\iint |U_{\mathrm{ref}}|^2\,dx\,dy\right)
+    \left(\iint |U_n|^2\,dx\,dy\right)
+    }.
+\end{equation}
+This is stored in \texttt{result.modeOverlap}.  When finite-aperture
+mode-cleaning is working and the reference mode is close to the lowest-loss
+mode, \(\eta_n\) should increase toward one.
+
+\section{Numerical Considerations}
+
+The direct quadrature in \eqref{eq:discrete-kirchhoff} is computationally
+expensive.  A grid with \(N\times N\) points requires roughly \(N^4\)
+source-observation interactions per propagation.  The code therefore uses
+moderate grids such as \(64\times64\), \(96\times96\), or \(128\times128\).
+
+The computational window must be chosen with care.  A very small window clips
+the field and introduces numerical loss.  A very large window at fixed grid
+size under-samples rapidly varying quadratic phases, especially for short
+radius-of-curvature mirrors.  The practical workflow is:
+\begin{enumerate}
+    \item Check that the matched Gaussian mode remains stable over many passes.
+    \item Increase \texttt{gridSize} if high-frequency striping or nonphysical
+    power growth appears.
+    \item Adjust \texttt{windowSize} so the beam is well contained but not
+    grossly over-expanded.
+    \item Use \texttt{modeOverlap} and \texttt{passTransmission} rather than
+    snapshots alone to judge convergence.
+\end{enumerate}
+
+\section{Conclusion}
+
+The code implements a compact Fox--Li simulation based on a direct scalar
+Kirchhoff integral.  The essential physical ingredients are propagation,
+concave-mirror quadratic phase, finite aperture loss, Gaussian cavity-mode
+matching, and optional input mismatch.  With infinite mirrors the cavity may
+show modal beating rather than purification.  With finite aperture loss, the
+iteration becomes a mode-cleaning process and the field tends toward the
+lowest-loss eigenmode.
+
+\begin{thebibliography}{9}
+
+\bibitem{foxli1961}
+A. G. Fox and T. Li,
+``Resonant Modes in a Maser Interferometer,''
+\textit{Bell System Technical Journal}, vol. 40, no. 2, pp. 453--488, 1961.
+
+\bibitem{kirchhoff}
+J. W. Goodman,
+\textit{Introduction to Fourier Optics},
+Roberts and Company, 3rd ed., 2005.
+
+\bibitem{siegman}
+A. E. Siegman,
+\textit{Lasers},
+University Science Books, 1986.
+
+\bibitem{gaussian}
+Gaussian beam and complex beam parameter formulas, standard paraxial optics.
+
+\end{thebibliography}
+
+\end{document}

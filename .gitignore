@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Matlab / Octave generated outputs
+*.asv
+*.mat
+*.png
+*.fig
+octave-workspace
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
