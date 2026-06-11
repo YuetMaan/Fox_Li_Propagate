@@ -1,59 +1,80 @@
 # Fox_Li_Propogate
 
-这是一个用于双凹面镜光学腔的 Fox-Li / Kirchhoff 直接传播 Matlab 工具包。代码用于模拟一个轴上传播的复振幅光场在两个相同 concave mirror 之间来回传播、反射、被有限孔径筛选的过程。
+Direct Kirchhoff/Fox-Li propagation tools for an on-axis beam in a two-concave-mirror cavity.
 
-代码用 Matlab 编写，也用 GNU Octave 做过基本测试。
+中文：这是一个用于双凹面镜光学腔的 Fox-Li / Kirchhoff 直接传播 Matlab 工具包，用来模拟复振幅光场在两个相同凹面镜之间反复传播、反射和被有限孔径筛选的过程。
 
-文件夹名按你的要求保留为：`Fox_Li_Propogate`。
+The code is written for Matlab and has also been tested with GNU Octave.
 
-## 文件说明
+中文：代码用 Matlab 编写，也用 GNU Octave 做过基本测试。
+
+## Files / 文件说明
 
 - `demoConcaveMirrorCavity.m`  
-  主 demo，从这里开始改参数和运行。
+  Main editable demo. Start here.  
+  中文：主 demo，从这里开始改参数和运行。
 
 - `simulateConcaveMirrorCavity.m`  
-  主模拟循环。负责 mirror-to-mirror Fox-Li 迭代，记录每个 pass 的光斑、束宽、功率、每 pass 保留功率，以及与匹配高斯模式的 overlap。
+  Runs the mirror-to-mirror Fox-Li iteration and records snapshots, beam radii, power, pass transmission, and matched-mode overlap.  
+  中文：主模拟循环，负责 mirror-to-mirror Fox-Li 迭代，并记录每个 pass 的光斑、束宽、功率、每 pass 保留功率，以及与匹配高斯模式的重叠度。
 
 - `kirchhoffPropagate2D.m`  
-  直接标量 Kirchhoff 衍射积分。这是最核心的数值物理函数。
+  Direct scalar Kirchhoff diffraction integral. This is the core numerical physics function.  
+  中文：直接标量 Kirchhoff 衍射积分，是最核心的数值物理函数。
 
 - `applyConcaveMirror.m`  
-  施加居中凹面镜的二次相位，并可选施加圆形孔径。
+  Applies centered concave-mirror phase and optional circular aperture.  
+  中文：施加居中凹面镜的二次相位，并可选施加圆形孔径。
 
 - `readTiffBeamField.m`  
-  读取 `.tiff` 相机强度图，做背景扣除、裁剪、重采样，并转成平相位复振幅场。
+  Reads a `.tiff` intensity image, subtracts background, crops/resamples it, and converts it to a complex field.  
+  中文：读取 `.tiff` 相机强度图，做背景扣除、裁剪、重采样，并转换为复振幅场。
 
 - `runConcaveCavityTests.m`  
-  基本 smoke test 和验证测试。
+  Basic smoke and validation tests.  
+  中文：基本 smoke test 和验证测试。
 
 - `Fox_Li_Propogate_Theory.tex`  
-  偏论文风格的理论说明，包含代码涉及的数学和物理公式。
+  Paper-style theory note containing the mathematics and physics used by the code.  
+  中文：偏论文风格的理论说明，包含代码涉及的数学和物理公式。
 
-## 快速开始
+- `GIT_WORKFLOW.md`  
+  Beginner-friendly Git workflow guide for this project.  
+  中文：面向新手的 Git 标准操作说明。
 
-在 Matlab 或 Octave 中：
+## Quick Start / 快速开始
+
+In Matlab or Octave:
+
+中文：在 Matlab 或 Octave 中运行：
 
 ```matlab
 cd('/Users/zhaoyuemeng/Desktop/code/Matlab/Codex_Matlab/Fox_Li_Propogate')
 demoConcaveMirrorCavity
 ```
 
-运行测试：
+Run tests:
+
+中文：运行测试：
 
 ```matlab
 runConcaveCavityTests
 ```
 
-demo 会生成：
+The demo writes:
+
+中文：demo 会生成：
 
 - `concave_cavity_demo_result.mat`
 - `concave_cavity_demo_snapshots.png`
 - `concave_cavity_demo_diagnostics.png`
 - `concave_cavity_demo_modecleaning.png`
 
-## 主要参数
+## Main Parameters / 主要参数
 
-所有距离默认使用 SI 单位。
+All distances are SI units.
+
+中文：所有距离默认使用 SI 单位。
 
 ```matlab
 cfg.lambda = 1030e-9;
@@ -65,66 +86,74 @@ cfg.gridSize = [96, 96];
 cfg.windowSize = [8e-3, 8e-3];
 ```
 
-对于两个相同凹面镜，稳定参数是：
+For two identical concave mirrors:
+
+中文：对于两个相同凹面镜：
 
 ```matlab
 g = 1 - cfg.mirrorSeparation/cfg.mirrorRadiusOfCurvature;
 ```
 
-对称腔稳定条件：
+The symmetric cavity is stable when:
+
+中文：对称腔稳定条件为：
 
 ```matlab
 0 <= g^2 <= 1
 ```
 
-近似等价于：
+approximately:
+
+中文：近似等价于：
 
 ```matlab
 0 < cfg.mirrorSeparation < 2*cfg.mirrorRadiusOfCurvature
 ```
 
-代码假设每次光斑都打在镜子中心，不模拟 Herriott cell 的离轴多点轨迹，也不模拟镜面上的 spot rotation。
+The code assumes every pass hits the mirror center. It does not simulate off-axis Herriott-cell spot patterns or spot rotation.
 
-## 腔模型
+中文：代码假设每次光斑都打在镜子中心，不模拟 Herriott cell 的离轴多点轨迹，也不模拟镜面上的 spot rotation。
 
-推荐使用：
+## Cavity Model / 腔模型
+
+Recommended mode-cleaning setting:
+
+中文：推荐的 mode cleaning 设置：
 
 ```matlab
 cfg.cavityModel = 'modeCleaning';
+cfg.mirrorApertureScale = 1.8;
 ```
 
-这是 Fox-Li mode cleaning 模式。它会把有限孔径设置为匹配高斯模式半径的倍数：
+In this mode, the finite aperture is set relative to the matched Gaussian mode:
+
+中文：该模式下，有限孔径会按匹配高斯模式半径的倍数设置：
 
 ```matlab
 cfg.mirrorApertureRadius = cfg.mirrorApertureScale * referenceMeta.mirrorBeamRadius;
 ```
 
-调节参数：
+Smaller `mirrorApertureScale` gives stronger aperture loss and faster convergence, but may over-truncate the fundamental mode. Larger values make the cavity closer to lossless and allow higher-order modal beating to persist longer.
 
-```matlab
-cfg.mirrorApertureScale = 1.8;
-```
+中文：`mirrorApertureScale` 越小，孔径损耗越强、收敛越快，但可能过度裁掉基模；越大则腔越接近无损理想腔，高阶模式拍频会保留更久。
 
-`mirrorApertureScale` 越小，孔径损耗越强，收敛越快，但可能过度裁掉基模。  
-`mirrorApertureScale` 越大，腔越接近无损理想腔，高阶模式可能保留很久，出现模拍频。
+Ideal lossless-like setting:
 
-也可以使用：
+中文：接近理想无损腔的设置：
 
 ```matlab
 cfg.cavityModel = 'idealCavity';
 ```
 
-这是无限镜面模式。它适合看 modal beating，但不应该期待任意光斑自动提纯成高斯，因为没有差分孔径损耗。
+This is useful for observing modal beating. Do not expect arbitrary beams to purify into a Gaussian without differential loss or gain competition.
 
-## 输入光斑模式
+中文：这个设置适合观察模拍频。没有差分损耗或增益竞争时，不应期待任意光斑自动提纯成高斯。
 
-设置：
+## Input Beam Modes / 输入光斑模式
 
-```matlab
-cfg.inputMode = 'matchedGaussian';
-```
+Available modes:
 
-可选模式：
+中文：可选模式：
 
 ```matlab
 'matchedGaussian'
@@ -139,24 +168,28 @@ cfg.inputMode = 'matchedGaussian';
 'tiff'
 ```
 
-### 匹配高斯模式
+### Matched Gaussian / 匹配高斯
 
 ```matlab
 cfg.inputMode = 'matchedGaussian';
 ```
 
-生成对称腔在镜面平面上的高斯本征模式。这是最好的 sanity check：如果代码和采样没问题，它应该在多个 pass 后基本保持不变。
+Creates the symmetric-cavity Gaussian eigenmode at the mirror plane. This is the best sanity check because it should remain nearly unchanged pass by pass.
 
-### 宽一点的高斯
+中文：生成对称腔在镜面平面上的高斯本征模式。这是最好的 sanity check，因为如果代码和采样正确，它应该在多个 pass 后基本保持不变。
+
+### Wide Gaussian / 宽一点的高斯
 
 ```matlab
 cfg.inputMode = 'wideGaussian';
 cfg.wideGaussianScale = 1.5;
 ```
 
-这个模式只改变光斑尺寸，让初始高斯半径比本征模式大，但仍然使用匹配的镜面相位曲率。它用于单独测试 size mismatch。
+Changes only the beam radius while keeping the matched mirror-plane phase curvature. This isolates size mismatch.
 
-### 透镜位置/聚焦条件 mismatch 的高斯
+中文：只改变光斑尺寸，让初始高斯半径比本征模式大，但仍使用匹配镜面相位曲率。它用于单独测试 size mismatch。
+
+### Lens-Mismatch Gaussian / 透镜位置或聚焦条件 mismatch 的高斯
 
 ```matlab
 cfg.inputMode = 'lensMismatchGaussian';
@@ -164,17 +197,24 @@ cfg.lensMismatchWaistScale = 1.40;
 cfg.lensMismatchWaistShift = 0.01;
 ```
 
-这个模式更接近真实实验里的 mode mismatch。代码会定义一个错配的 Gaussian waist：
+This is closer to real experimental mode mismatch caused by lens placement or focusing error. The code defines a mismatched Gaussian waist, then computes the mirror-plane beam radius and wavefront curvature from Gaussian-beam formulas.
 
-- waist 尺寸：`cfg.lensMismatchWaistScale * eigenmodeWaist`
-- waist 位置：相对 cavity center 偏移 `cfg.lensMismatchWaistShift`
+中文：这个模式更接近真实实验里由透镜位置或聚焦条件导致的 mode mismatch。代码先定义一个错配的 Gaussian waist，再用 Gaussian beam 公式计算镜面平面上的光斑半径和波前曲率。
 
-然后用 Gaussian beam 公式计算镜面平面上的光斑半径和波前曲率。  
-`cfg.lensMismatchWaistShift` 为正，表示 waist 离输入镜更远，也就是 focus 点往腔内另一侧偏。
+Parameters:
 
-### 奇怪形状光斑
+中文：参数含义：
 
-示例：
+- `cfg.lensMismatchWaistScale`: waist radius relative to the eigenmode waist.  
+  中文：waist 半径相对于本征 waist 的比例。
+- `cfg.lensMismatchWaistShift`: waist position shift from the cavity center, in meters. Positive means farther from the input mirror.  
+  中文：waist 相对 cavity center 的位置偏移，单位 m。正数表示 waist 离输入镜更远。
+
+### Odd Synthetic Beams / 奇怪形状合成光斑
+
+Examples:
+
+中文：示例：
 
 ```matlab
 cfg.inputMode = 'crescent';
@@ -184,23 +224,27 @@ cfg.inputMode = 'clipped';
 cfg.inputMode = 'tiltedComa';
 ```
 
-这些是合成振幅形状，尺寸和匹配模式半径挂钩：
+These are synthetic amplitude shapes whose size is tied to the matched mirror-mode radius:
+
+中文：这些是合成振幅形状，尺寸和匹配模式半径挂钩：
 
 ```matlab
 cfg.shapeSizeScale = 1.0;
 ```
 
-它们的相位由 `cfg.inputPhaseMode` 单独控制。
+## Input Phase / 输入相位
 
-## 输入相位
+For synthetic shaped beams:
 
-对合成光斑：
+中文：对合成光斑：
 
 ```matlab
 cfg.inputPhaseMode = 'matchedMirror';
 ```
 
-可选：
+Options:
+
+中文：可选：
 
 ```matlab
 'matchedMirror'
@@ -208,27 +252,23 @@ cfg.inputPhaseMode = 'matchedMirror';
 'customCurvature'
 ```
 
-`matchedMirror` 使用与腔模式匹配的镜面平面波前曲率。对于预聚焦进入腔的 beam，这是通常最合理的第一选择。
+`matchedMirror` uses the cavity-matched mirror-plane wavefront curvature. This is usually the most physical first choice for a pre-focused input beam.
 
-`flat` 表示平相位。
+中文：`matchedMirror` 使用与腔模式匹配的镜面平面波前曲率。对于预聚焦进入腔的 beam，这通常是最合理的第一选择。
 
-`customCurvature` 使用：
+The code uses the Kirchhoff kernel `exp(-1i*k*R)`, so positive curvature is applied as:
 
-```matlab
-cfg.inputPhaseCurvature = cfg.mirrorRadiusOfCurvature;
-```
-
-本代码的 Kirchhoff 核是 `exp(-1i*k*R)`，所以正曲率相位写成：
+中文：本代码的 Kirchhoff 核是 `exp(-1i*k*R)`，因此正曲率相位写成：
 
 ```matlab
 exp(+1i*k*r^2/(2*R_phase))
 ```
 
-这一点和很多使用 `exp(+i*k*z)` 传播约定的薄透镜公式符号相反，调相位时要特别注意。
+This sign can be opposite to thin-lens formulas written under an `exp(+i*k*z)` convention.
 
-## TIFF 输入
+中文：这一点可能和使用 `exp(+i*k*z)` 传播约定的薄透镜公式符号相反。
 
-使用：
+## TIFF Input / TIFF 输入
 
 ```matlab
 cfg.inputMode = 'tiff';
@@ -236,15 +276,21 @@ cfg.inputTiffPath = '/absolute/path/to/beam.tiff';
 cfg.pixelPitch = 5.2e-6;
 ```
 
-TIFF 被视为强度图。复振幅的幅度取：
+The TIFF is treated as intensity only:
+
+中文：TIFF 被视为强度图：
 
 ```matlab
 U = sqrt(I)
 ```
 
-然后根据 `cfg.inputPhaseMode` 添加初始相位。
+Then the initial phase is added according to `cfg.inputPhaseMode`.
 
-重要 TIFF 参数：
+中文：然后根据 `cfg.inputPhaseMode` 添加初始相位。
+
+Important TIFF parameters:
+
+中文：重要 TIFF 参数：
 
 ```matlab
 cfg.pixelPitch
@@ -253,40 +299,48 @@ cfg.gridSize
 cfg.windowSize
 ```
 
-如果图像有相机背景，`readTiffBeamField.m` 会扣除低百分位背景并裁掉负值。
+## Numerical Tuning / 数值调参
 
-## 数值调参
+The direct Kirchhoff integral is expensive. For an `N x N` grid, one propagation pass scales roughly like `N^4`.
 
-直接 Kirchhoff 积分很慢。如果网格是 `N x N`，一次传播大约按 `N^4` 增长。
+中文：直接 Kirchhoff 积分很慢。如果网格是 `N x N`，一次传播大约按 `N^4` 增长。
 
-推荐起步：
+Suggested grid sizes:
+
+中文：推荐起步：
 
 ```matlab
-cfg.gridSize = [64, 64];   % 快速测试
-cfg.gridSize = [96, 96];   % 默认折中
-cfg.gridSize = [128, 128]; % 更细，但更慢
+cfg.gridSize = [64, 64];   % quick tests / 快速测试
+cfg.gridSize = [96, 96];   % default balance / 默认折中
+cfg.gridSize = [128, 128]; % finer but slower / 更细但更慢
 ```
 
-用 `cfg.windowSize` 设置物理计算窗口：
+Set the physical computational window:
+
+中文：设置物理计算窗口：
 
 ```matlab
 cfg.windowSize = [8e-3, 8e-3];
 ```
 
-窗口应该比匹配模式光斑半径大几倍，让光斑被充分包含；但窗口也不能在固定网格下过大，否则二次相位会欠采样。
+The window should contain the beam comfortably, but should not be too large at fixed grid size, otherwise quadratic phases become under-sampled.
 
-如果你减小 ROC 或 cavity 长度，需要重新检查：
+中文：窗口应能充分包含光斑，但在固定网格下不能过大，否则二次相位会欠采样。
+
+After changing ROC or cavity length, re-check:
+
+中文：如果改变 ROC 或 cavity 长度，要重新检查：
 
 - `cfg.windowSize`
 - `cfg.gridSize`
 - `cfg.mirrorApertureScale`
 - `cfg.lensMismatchWaistShift`
 
-短腔或强曲率镜面通常需要更细采样。
+## Output Diagnostics / 输出诊断
 
-## 输出诊断
+The `result` structure contains:
 
-`result` 结构包含：
+中文：`result` 结构包含：
 
 ```matlab
 result.fields
@@ -303,31 +357,28 @@ result.finalField
 result.params
 ```
 
-关键诊断：
+Key diagnostics:
 
-- `result.modeOverlap`：当前场和匹配高斯参考模式的归一化重叠度。mode cleaning 生效时通常会上升。
-- `result.passTransmission`：每个 pass 在归一化前保留下来的功率，用于观察孔径/窗口损耗。
-- `result.wx`、`result.wy`：二阶矩定义的高斯等效半径。
+中文：关键诊断：
 
-## 如何理解 mode cleaning
+- `result.modeOverlap`: normalized overlap with the matched Gaussian reference mode.  
+  中文：当前场和匹配高斯参考模式的归一化重叠度。
+- `result.passTransmission`: retained power before optional renormalization.  
+  中文：每个 pass 在归一化前保留下来的功率。
+- `result.wx`, `result.wy`: second-moment Gaussian-equivalent radii.  
+  中文：二阶矩定义的高斯等效半径。
 
-如果：
+## Interpreting Mode Cleaning / 如何理解 mode cleaning
 
-```matlab
-cfg.cavityModel = 'idealCavity';
-```
+If `cfg.cavityModel = 'idealCavity'`, arbitrary beams may show periodic evolution rather than convergence. This is expected: without differential loss, higher-order modes beat rather than disappear.
 
-任意形状光斑可能表现出周期演化，而不是收敛。这是正常的：没有差分损耗时，高阶模式不会被清掉，只是以不同 Gouy phase 拍频。
+中文：如果 `cfg.cavityModel = 'idealCavity'`，任意形状光斑可能表现出周期演化而不是收敛。这是正常的：没有差分损耗时，高阶模式不会被清掉，只会以不同 Gouy phase 拍频。
 
-如果：
+If `cfg.cavityModel = 'modeCleaning'`, the finite aperture introduces different losses for different spatial modes. The lowest-loss mode is selected after many passes.
 
-```matlab
-cfg.cavityModel = 'modeCleaning';
-```
+中文：如果 `cfg.cavityModel = 'modeCleaning'`，有限孔径会让不同空间模式具有不同损耗。很多 pass 后最低损耗模式会被筛选出来。
 
-有限孔径会让不同空间模式有不同损耗。最低损耗模式会在很多 pass 后留下来，这就是 Fox-Li mode cleaning 图像。
-
-## 参考文献
+## References / 参考文献
 
 1. A. G. Fox and T. Li, "Resonant Modes in a Maser Interferometer," Bell System Technical Journal 40(2), 453-488 (1961).
 2. Kirchhoff diffraction formula.
